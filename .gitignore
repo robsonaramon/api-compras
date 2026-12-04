@@ -1,0 +1,10 @@
+node_modules/
+logs/
+.env
+reports/
+
+# Relatórios gerados pelos testes (contêm tokens de sessão)
+schema-tests/**/relatorio.*
+schema-tests/**/resultados.json
+string-heuristic-tests/**/relatorio.*
+string-heuristic-tests/**/resultados.json

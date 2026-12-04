@@ -1,0 +1,7 @@
+{
+  "cadastroValido": { "name": "Usuário Automação", "emailPrefix": "automacao", "emailDomain": "compras.com", "password": "senha123" },
+  "cadastroInvalido": { "name": "U", "email": "email-invalido", "password": "123" },
+  "cadastroDuplicado": { "name": "Maria Silva", "email": "maria@compras.com", "password": "senha123" },
+  "loginSemDados": {},
+  "loginSenhaErrada": { "password": "senhaErrada" }
+}

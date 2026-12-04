@@ -1,0 +1,118 @@
+{
+  "funcionalidade": "Produtos",
+  "swagger": "src/docs/swagger.json",
+  "url": "http://localhost:3000",
+  "formato": "html",
+  "relatorio": "schema-tests/produtos/relatorio.html",
+  "setup": [
+    {
+      "nome": "login",
+      "request": {
+        "method": "POST",
+        "path": "/login",
+        "body": {
+          "email": "maria@compras.com",
+          "password": "senha123"
+        }
+      },
+      "extrair": {
+        "token": "token"
+      }
+    }
+  ],
+  "casos": [
+    {
+      "id": "CT01",
+      "operacao": {
+        "method": "get",
+        "path": "/products"
+      },
+      "status": 200,
+      "request": {
+        "method": "GET",
+        "path": "/products",
+        "headers": {
+          "Authorization": "Bearer {{token}}"
+        }
+      }
+    },
+    {
+      "id": "CT02",
+      "operacao": {
+        "method": "get",
+        "path": "/products"
+      },
+      "status": 401,
+      "request": {
+        "method": "GET",
+        "path": "/products"
+      }
+    },
+    {
+      "id": "CT03",
+      "operacao": {
+        "method": "get",
+        "path": "/products/{id}"
+      },
+      "status": 200,
+      "request": {
+        "method": "GET",
+        "path": "/products/1",
+        "headers": {
+          "Authorization": "Bearer {{token}}"
+        }
+      }
+    },
+    {
+      "id": "CT04",
+      "operacao": {
+        "method": "get",
+        "path": "/products/{id}"
+      },
+      "status": 400,
+      "request": {
+        "method": "GET",
+        "path": "/products/abc",
+        "headers": {
+          "Authorization": "Bearer {{token}}"
+        }
+      }
+    },
+    {
+      "id": "CT05",
+      "operacao": {
+        "method": "get",
+        "path": "/products/{id}"
+      },
+      "status": 401,
+      "request": {
+        "method": "GET",
+        "path": "/products/1"
+      }
+    },
+    {
+      "id": "CT06",
+      "operacao": {
+        "method": "get",
+        "path": "/products/{id}"
+      },
+      "status": 404,
+      "request": {
+        "method": "GET",
+        "path": "/products/9999",
+        "headers": {
+          "Authorization": "Bearer {{token}}"
+        }
+      }
+    }
+  ],
+  "observacoes": [
+    "Schema `Product` não declara `required`: um produto sem `id`, `name`, `price` ou `stock` (ou um objeto `{}`) seria aceito como 200 válido.",
+    "Schema `Product` não define limites: `price` sem `minimum`/`exclusiveMinimum` (aceitaria preço negativo ou zero), `stock` sem `minimum: 0` (aceitaria estoque negativo) e `id` sem `minimum: 1`, embora o parâmetro de entrada `Id` exija `minimum: 1`.",
+    "`GET /products` 200: o array não define `minItems` nem `uniqueItems`; uma lista vazia ou com produtos repetidos passaria na validação.",
+    "Schema `Error` (usado em 400, 401 e 404) não declara `required`: a resposta de erro poderia vir sem `error` e sem `requestId` e ainda seria válida. O README afirma que todo erro traz `error` e `requestId`.",
+    "`Error.details` não tem `type`: a descrição diz \"lista de problemas ou objeto\", mas não há `oneOf` (array de strings | object); qualquer valor é aceito.",
+    "O `example` de `Error.error` (\"Pedido de compra inválido\") é da funcionalidade Compras; para Produtos as mensagens reais são \"id deve ser um inteiro positivo\", \"Produto 9999 não encontrado\" etc.",
+    "Os schemas não usam `additionalProperties: false`; campos extras só aparecem como ressalva do runner, não como violação do contrato."
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "timeout": 10000,
+  "reporter": "mochawesome",
+  "reporter-option": [
+    "reportDir=reports",
+    "reportFilename=relatorio-testes-api",
+    "reportTitle=API de Compras - Testes de JSON Schema",
+    "reportPageTitle=Testes de API - Compras",
+    "charts=true",
+    "code=true"
+  ],
+  "recursive": true
+}

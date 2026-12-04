@@ -1,0 +1,256 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "API de Compras",
+    "version": "1.0.0",
+    "description": "API REST para controle de compras. Uma compra é uma lista de produtos e quantidades que o usuário paga para levar para casa.\n\n**Como autenticar:** faça `POST /login` com seu e-mail e senha, copie o `token` retornado e clique em **Authorize**."
+  },
+  "servers": [{ "url": "http://localhost:3000", "description": "Ambiente local" }],
+  "tags": [
+    { "name": "Health", "description": "Saúde da API" },
+    { "name": "Usuários", "description": "Cadastro e login" },
+    { "name": "Produtos", "description": "Catálogo de produtos" },
+    { "name": "Compras", "description": "Realização e consulta de compras" }
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": ["Health"],
+        "summary": "Verifica se a API está de pé e saudável",
+        "responses": {
+          "200": { "description": "API saudável", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Health" } } } },
+          "503": { "description": "API com problemas", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Health" } } } }
+        }
+      }
+    },
+    "/users": {
+      "post": {
+        "tags": ["Usuários"],
+        "summary": "Cadastra um novo usuário",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RegisterInput" } } }
+        },
+        "responses": {
+          "201": { "description": "Usuário criado", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/User" } } } },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "409": { "$ref": "#/components/responses/Conflict" }
+        }
+      }
+    },
+    "/login": {
+      "post": {
+        "tags": ["Usuários"],
+        "summary": "Autentica o usuário e retorna um token JWT",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/LoginInput" } } }
+        },
+        "responses": {
+          "200": { "description": "Login realizado", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/LoginResponse" } } } },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      }
+    },
+    "/products": {
+      "get": {
+        "tags": ["Produtos"],
+        "summary": "Lista todos os produtos",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "Lista de produtos",
+            "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Product" } } } }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      }
+    },
+    "/products/{id}": {
+      "get": {
+        "tags": ["Produtos"],
+        "summary": "Detalha um produto",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/Id" }],
+        "responses": {
+          "200": { "description": "Produto", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Product" } } } },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/purchases": {
+      "post": {
+        "tags": ["Compras"],
+        "summary": "Realiza uma compra",
+        "description": "Valida os itens, confere o estoque de todos e só então baixa o estoque e registra a compra (tudo ou nada). Itens repetidos do mesmo produto são somados.",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PurchaseInput" } } }
+        },
+        "responses": {
+          "201": { "description": "Compra realizada", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Purchase" } } } },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "422": { "description": "Estoque insuficiente", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } }
+        }
+      },
+      "get": {
+        "tags": ["Compras"],
+        "summary": "Lista as compras do usuário autenticado",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "Compras do usuário",
+            "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Purchase" } } } }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      }
+    },
+    "/purchases/{id}": {
+      "get": {
+        "tags": ["Compras"],
+        "summary": "Detalha uma compra do usuário autenticado",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/Id" }],
+        "responses": {
+          "200": { "description": "Compra", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Purchase" } } } },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": { "type": "http", "scheme": "bearer", "bearerFormat": "JWT" }
+    },
+    "parameters": {
+      "Id": { "name": "id", "in": "path", "required": true, "schema": { "type": "integer", "minimum": 1 }, "example": 1 }
+    },
+    "responses": {
+      "BadRequest": { "description": "Dados inválidos", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+      "Unauthorized": { "description": "Token ausente, inválido, expirado ou credenciais incorretas", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+      "NotFound": { "description": "Recurso não encontrado", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+      "Conflict": { "description": "E-mail já cadastrado", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": { "type": "string", "example": "Pedido de compra inválido" },
+          "details": { "description": "Detalhes opcionais (lista de problemas ou objeto)", "example": ["items[0].quantity deve ser um inteiro positivo"] },
+          "requestId": { "type": "string", "format": "uuid" }
+        }
+      },
+      "Health": {
+        "type": "object",
+        "properties": {
+          "status": { "type": "string", "enum": ["UP", "DOWN"] },
+          "timestamp": { "type": "string", "format": "date-time" },
+          "uptimeSeconds": { "type": "integer", "example": 42 },
+          "memoryMB": { "type": "integer", "example": 55 },
+          "database": {
+            "type": "object",
+            "properties": {
+              "status": { "type": "string", "enum": ["UP", "DOWN"] },
+              "tables": { "type": "object", "additionalProperties": { "type": "integer" }, "description": "Quantidade de registros por tabela" }
+            }
+          }
+        }
+      },
+      "RegisterInput": {
+        "type": "object",
+        "required": ["name", "email", "password"],
+        "properties": {
+          "name": { "type": "string", "minLength": 2, "example": "Nome do Usuário" },
+          "email": { "type": "string", "format": "email", "example": "usuario@exemplo.com" },
+          "password": { "type": "string", "format": "password", "minLength": 6, "example": "sua-senha" }
+        }
+      },
+      "LoginInput": {
+        "type": "object",
+        "required": ["email", "password"],
+        "properties": {
+          "email": { "type": "string", "format": "email", "example": "usuario@exemplo.com" },
+          "password": { "type": "string", "format": "password", "example": "sua-senha" }
+        }
+      },
+      "User": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "example": 1 },
+          "name": { "type": "string", "example": "Nome do Usuário" },
+          "email": { "type": "string", "example": "usuario@exemplo.com" },
+          "createdAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "LoginResponse": {
+        "type": "object",
+        "properties": {
+          "token": { "type": "string", "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." },
+          "type": { "type": "string", "example": "Bearer" },
+          "expiresIn": { "type": "string", "example": "1h" },
+          "user": { "$ref": "#/components/schemas/User" }
+        }
+      },
+      "Product": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "example": 1 },
+          "name": { "type": "string", "example": "Nome do produto" },
+          "description": { "type": "string", "example": "Descrição do produto" },
+          "price": { "type": "number", "example": 10.5 },
+          "stock": { "type": "integer", "example": 100 }
+        }
+      },
+      "PurchaseInput": {
+        "type": "object",
+        "required": ["items", "paymentMethod"],
+        "properties": {
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["productId", "quantity"],
+              "properties": {
+                "productId": { "type": "integer", "minimum": 1, "example": 1 },
+                "quantity": { "type": "integer", "minimum": 1, "example": 2 }
+              }
+            }
+          },
+          "paymentMethod": { "type": "string", "enum": ["PIX", "CREDIT_CARD", "DEBIT_CARD", "BOLETO"], "example": "PIX" }
+        }
+      },
+      "PurchaseItem": {
+        "type": "object",
+        "properties": {
+          "productId": { "type": "integer", "example": 1 },
+          "productName": { "type": "string", "example": "Nome do produto" },
+          "unitPrice": { "type": "number", "example": 10.5 },
+          "quantity": { "type": "integer", "example": 2 },
+          "subtotal": { "type": "number", "example": 21 }
+        }
+      },
+      "Purchase": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "example": 1 },
+          "userId": { "type": "integer", "example": 1 },
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/PurchaseItem" } },
+          "paymentMethod": { "type": "string", "example": "PIX" },
+          "total": { "type": "number", "example": 21 },
+          "status": { "type": "string", "example": "CONFIRMED" },
+          "createdAt": { "type": "string", "format": "date-time" }
+        }
+      }
+    }
+  }
+}

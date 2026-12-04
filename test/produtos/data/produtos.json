@@ -1,0 +1,5 @@
+{
+  "idExistente": 1,
+  "idInvalido": "abc",
+  "idInexistente": 9999
+}
