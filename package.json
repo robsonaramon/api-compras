@@ -11,7 +11,8 @@
     "test:console": "mocha \"test/**/*.test.js\" --reporter spec",
     "test:health": "mocha test/health",
     "test:usuarios": "mocha test/usuarios",
-    "test:compras": "mocha test/compras"
+    "test:compras": "mocha test/compras",
+    "test:perf": "k6 run --out web-dashboard=export=reports/k6/dashboard-fluxo-principal.html k6/fluxo-principal.js"
   },
   "engines": {
     "node": ">=18"
