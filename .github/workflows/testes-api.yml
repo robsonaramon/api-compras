@@ -1,17 +1,16 @@
 name: Testes da API
 
-# Roda a cada push em branches criadas a partir da main (qualquer branch exceto a própria main)
-# e em pull requests para a main — este é o check que bloqueia o merge quando os testes falham.
+# Roda quando um pull request para a main é aberto, reaberto ou recebe novos commits
+# (synchronize). Este é o check que bloqueia o merge quando os testes falham.
 on:
-  push:
-    branches-ignore:
-      - main
   pull_request:
     branches:
       - main
+    types: [opened, synchronize, reopened]
 
+# Um novo push no mesmo PR cancela a execução anterior
 concurrency:
-  group: testes-api-${{ github.ref }}
+  group: testes-api-pr-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 jobs:
