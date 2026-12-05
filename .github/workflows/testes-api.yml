@@ -1,0 +1,92 @@
+name: Testes da API
+
+# Roda a cada push em branches criadas a partir da main (qualquer branch exceto a própria main)
+# e em pull requests para a main — este é o check que bloqueia o merge quando os testes falham.
+on:
+  push:
+    branches-ignore:
+      - main
+  pull_request:
+    branches:
+      - main
+
+concurrency:
+  group: testes-api-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  testes:
+    name: Testes automatizados
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    env:
+      # Ambiente (não secretos)
+      BASE_URL: http://localhost:3000
+      SWAGGER_PATH: src/docs/swagger.json
+      LOG_TO_FILE: 'false'
+      # Dados sensíveis vêm dos Secrets do repositório
+      USER_EMAIL: ${{ secrets.USER_EMAIL }}
+      USER_PASSWORD: ${{ secrets.USER_PASSWORD }}
+      INVALID_TOKEN: ${{ secrets.INVALID_TOKEN }}
+
+    steps:
+      # 1) Clonar o projeto
+      - name: Clonar o projeto
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      # 2) Instalar as dependências
+      - name: Instalar dependências
+        run: npm ci
+
+      # O .env não é versionado: é montado a partir das variáveis acima
+      - name: Gerar arquivo .env
+        run: |
+          {
+            echo "BASE_URL=$BASE_URL"
+            echo "SWAGGER_PATH=$SWAGGER_PATH"
+            echo "USER_EMAIL=$USER_EMAIL"
+            echo "USER_PASSWORD=$USER_PASSWORD"
+            echo "INVALID_TOKEN=$INVALID_TOKEN"
+          } > .env
+
+      # 3) Iniciar a API em segundo plano
+      - name: Iniciar a API
+        run: nohup npm start > api.log 2>&1 &
+
+      # 4) Conferir a cada 1 segundo se a API está de pé via /health (limite de 60 tentativas)
+      - name: Aguardar a API ficar de pé
+        run: |
+          for i in $(seq 1 60); do
+            if curl -sf "$BASE_URL/health" | grep -q '"status":"UP"'; then
+              echo "API de pé após ${i}s"
+              exit 0
+            fi
+            echo "Tentativa $i: API ainda indisponível"
+            sleep 1
+          done
+          echo "::error::A API não respondeu em /health após 60 segundos"
+          cat api.log
+          exit 1
+
+      # 5) Executar os testes — se algum falhar, o passo falha e a pipeline também
+      - name: Executar os testes
+        run: npm test
+
+      - name: Publicar relatório Mochawesome
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: relatorio-testes-api
+          path: reports/
+          if-no-files-found: ignore
+
+      - name: Log da API
+        if: failure()
+        run: cat api.log
